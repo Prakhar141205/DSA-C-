@@ -162,21 +162,17 @@ public:
         return ans;
     }
 };
-/********************************************************************** C++ ***************************************************************/
-//Using sliding window and Bit knowledge
-//T.C : O(n*32)
-//S.C : O(1)
 class Solution {
 public:
-
-    void updateFreq(int op, int val, vector<int>& freqBits) {
+    void updateFreq(int ops, int val, vector<int>& freqBits) {
         int i = 0;
-        while(val > 0) {
-            if((val & 1)) {
-                freqBits[i] += op; //+1 in case of adding and -1 in case of removing
+
+        while (val > 0) {
+            if (val & 1) {
+                freqBits[i] += ops;
             }
 
-            val /= 2;
+            val >>= 1;
             i++;
         }
     }
@@ -185,39 +181,46 @@ public:
         vector<int> freqBits(32, 0);
 
         int n = nums.size();
+        int i = 0, j = 0;
 
-        int i = 0;
-        int j = 0;
-        int windowAnd = nums[0];
         int result = INT_MAX;
 
-        while(j < n) {
-            windowAnd = windowAnd & nums[j];
+        while (j < n) {
+
             updateFreq(1, nums[j], freqBits);
 
-            result = min(result, abs(k - windowAnd));
+            int windowOR = 0;
 
-            if(windowAnd > k) {
-                j++;
-            } else if (windowAnd == k) { //can't get a better answer than 0 (we are dealing with absolute difference)
-                return 0;
-            } else {
-                while(i <= j && windowAnd < k) {
-                    updateFreq(-1, nums[i], freqBits);
-                    i++;
-                    windowAnd = 0;
-                    for(int b = 0; b < 32; b++){
-                        if( (j-i+1) == freqBits[b]) { //jth bit of all numbers in the window (j-i+1) are set to 1
-                            windowAnd = windowAnd | (1<<b);
-                        }
-                    }
-                    result = min(result, abs(k-windowAnd));
+            for (int b = 0; b < 32; b++) {
+                if (freqBits[b] > 0) {
+                    windowOR |= (1 << b);
                 }
-                j++;
             }
+
+            result = min(result, abs(k - windowOR));
+
+            while (i <= j && windowOR > k) {
+
+                updateFreq(-1, nums[i], freqBits);
+                i++;
+
+                windowOR = 0;
+
+                for (int b = 0; b < 32; b++) {
+                    if (freqBits[b] > 0) {
+                        windowOR |= (1 << b);
+                    }
+                }
+
+                // Do not consider an empty window
+                if (i <= j) {
+                    result = min(result, abs(k - windowOR));
+                }
+            }
+
+            j++;
         }
 
         return result;
     }
 };
-
