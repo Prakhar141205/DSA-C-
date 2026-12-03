@@ -1,112 +1,206 @@
-/*
-Time Complexity - 
-We fill the itemGraph and groupGraphs by traversing on each item and beforeItems causing O(n^2) in worst case. 
-After that, Since we call Topological Sort for : 
-1) itemGraph - O(n + edges) 
-2) Group Graph - O(m + edges) 
 
-Then, we run for loop ok itemOrder - O(n) 
-Then we run for loop on groupOrder - O(m) 
-Then at the end we make result - O(n)
-After summing up all, the biggest term is O(n^2) 
-Hence worst case TC = O(n^2) Hope this helps. 
-*/
-**************************************** C++ ****************************************
-//Using Topological sort of items and groups
 class Solution {
 public:
-    vector<int> topoSort(unordered_map<int, vector<int>>& adj, vector<int>& indegree)  {
-	    queue<int> que;
 
-	    //1. Fill que, indegree with 0
-	    for(int i = 0; i < adj.size(); i++) {
-	        if(indegree[i] == 0) {
-	            que.push(i);
-	        }
-	    }
-	    
-	    //2. Simple BFS
-	    vector<int> result;
-	    while(!que.empty()) {
-	        int u = que.front();
-	        result.push_back(u);
-	        que.pop();
-	        
-	        for(int &v : adj[u]) {
-	            indegree[v]--;
-	            
-	            if(indegree[v] == 0) {
-	                que.push(v);
-	            }
-	            
-	        }
-	    }
-	    
-	    return result.size() == adj.size() ? result : vector<int>();
-	}
-    
-    vector<int> sortItems(int n, int m, vector<int>& group, vector<vector<int>>& beforeItems) {
+    // Kahn's Algorithm (BFS-based Topological Sort)
+    //
+    // Time Complexity: O(V + E)
+    // V = number of vertices in the given 'nodes' list
+    // E = number of edges reachable from those vertices
+    //
+    // Space Complexity: O(V + E) for the local queue and result.
+    // The indegree array is passed by value, requiring O(V) extra space.
 
-        //Step-1 (assign group numbers to all)
+    vector<int> topoSort(
+        unordered_map<int, vector<int>>& adj,
+        vector<int> indegree,
+        vector<int>& nodes
+    ) {
+        queue<int> que;
+
+        // Step 1: Push all nodes having indegree 0.
+        // Time Complexity: O(V)
+
+        for (int node : nodes) {
+            if (indegree[node] == 0) {
+                que.push(node);
+            }
+        }
+
+        vector<int> result;
+
+        // Step 2: Perform BFS.
+        // Every vertex is processed at most once.
+        // Every edge is visited exactly once.
+        // Time Complexity: O(V + E)
+
+        while (!que.empty()) {
+
+            int u = que.front();
+            que.pop();
+
+            result.push_back(u);
+
+            // Process all outgoing neighbours of u.
+            for (int v : adj[u]) {
+
+                indegree[v]--;
+
+                if (indegree[v] == 0) {
+                    que.push(v);
+                }
+            }
+        }
+
+        // Step 3: Check for a cycle.
+        // Time Complexity: O(1)
+
+        if (result.size() != nodes.size()) {
+            return {};
+        }
+
+        return result;
+    }
+
+    vector<int> sortItems(
+        int n,
+        int m,
+        vector<int>& group,
+        vector<vector<int>>& beforeItems
+    ) {
+
+        // STEP 1: Assign a unique group to every ungrouped item.
+        // Time Complexity: O(N)
+        // Space Complexity: O(1) auxiliary space.
+
         for (int i = 0; i < n; i++) {
             if (group[i] == -1) {
                 group[i] = m++;
             }
         }
-        
-        //Step-2 (Make itemGraph and itemIndegree) - For Topological Sorting
+
+        // STEP 2: Create the item graph and its indegree array.
+        // Time Complexity: O(N) expected.
+        // Space Complexity: O(N).
+
         unordered_map<int, vector<int>> itemGraph;
         vector<int> itemIndegree(n, 0);
-        for (int i = 0; i < n; ++i) {
-            itemGraph[i] = vector<int>();
+
+        for (int i = 0; i < n; i++) {
+            itemGraph[i] = {};
         }
-        
-        //Step-3 (Make groupGraph and groupIndegree) - For Topological Sorting
+
+        // STEP 3: Create the group graph and its indegree array.
+        // Time Complexity: O(M) expected.
+        // Space Complexity: O(M).
+
         unordered_map<int, vector<int>> groupGraph;
         vector<int> groupIndegree(m, 0);
-        for (int i = 0; i < m; ++i) {
-            groupGraph[i] = vector<int>();
+
+        for (int i = 0; i < m; i++) {
+            groupGraph[i] = {};
         }
-        
-        //Step-4 (Fill itemGraph, itemIndegree, groupGraph, groupIndegree)
-        
+
+        // STEP 4: Build both graphs.
+        // Time Complexity: O(N + E) expected.
+        // Space Complexity: O(E) for graph edges.
+
         for (int i = 0; i < n; i++) {
-            
+
             for (int prev : beforeItems[i]) {
-                
-                itemGraph[prev].push_back(i);
-                itemIndegree[i]++;
-                
-                if (group[i] != group[prev]) {
-                    int prevItemGroup = group[prev];
-                    int currItemGroup = group[i];
-                    
-                    groupGraph[prevItemGroup].push_back(currItemGroup);
-                    groupIndegree[currItemGroup]++;
+
+                // Same group: add dependency to item graph.
+                if (group[prev] == group[i]) {
+
+                    itemGraph[prev].push_back(i);
+                    itemIndegree[i]++;
+
+                }
+                // Different groups: add dependency to group graph.
+                else {
+
+                    int prevGroup = group[prev];
+                    int currGroup = group[i];
+
+                    groupGraph[prevGroup].push_back(currGroup);
+                    groupIndegree[currGroup]++;
                 }
             }
         }
-        
-        //Step-5 (Call TopoSort for both Graphs)
-        vector<int> itemOrder  = topoSort(itemGraph, itemIndegree);
-        vector<int> groupOrder = topoSort(groupGraph, groupIndegree);
-        
-        if (itemOrder.empty() || groupOrder.empty()) {
-            return vector<int>();
+
+        // STEP 5: Prepare all group IDs.
+        // Time Complexity: O(M)
+        // Space Complexity: O(M).
+
+        vector<int> allGroups;
+
+        for (int i = 0; i < m; i++) {
+            allGroups.push_back(i);
         }
-        
-        unordered_map<int, vector<int>> groupToItemsInOrder;
-        for (int item : itemOrder) {
-            int itemGroup = group[item];
-            groupToItemsInOrder[itemGroup].push_back(item);
+
+        // STEP 6: Topologically sort the group graph.
+        // Time Complexity: O(M + E_g)
+        // Space Complexity: O(M + E_g) including graph storage
+        // and temporary data structures.
+
+        vector<int> groupOrder =
+            topoSort(groupGraph, groupIndegree, allGroups);
+
+        // If a cycle exists between groups, return empty.
+        // Time Complexity: O(1)
+
+        if (groupOrder.empty()) {
+            return {};
         }
-        
+
+        // STEP 7: Store items belonging to each group.
+        // Time Complexity: O(N)
+        // Space Complexity: O(N + M).
+
+        vector<vector<int>> groupToItems(m);
+
+        for (int i = 0; i < n; i++) {
+            groupToItems[group[i]].push_back(i);
+        }
+
+        // STEP 8: Sort items separately inside each group.
+        // Total Time Complexity: O(N + E_i) across all groups.
+        // Space Complexity: O(N + E_i) for temporary data,
+        // excluding the already-created item graph.
+
         vector<int> result;
-        for (int group : groupOrder) {
-            result.insert(result.end(), groupToItemsInOrder[group].begin(), groupToItemsInOrder[group].end());
+
+        for (int g : groupOrder) {
+
+            // Get items belonging to the current group.
+            // Time Complexity: O(1) for accessing the group vector.
+
+            vector<int>& nodes = groupToItems[g];
+
+            // Topologically sort only the items of this group.
+            // The sum of all these sorting operations is O(N + E_i).
+
+            vector<int> itemOrder =
+                topoSort(itemGraph, itemIndegree, nodes);
+
+            // Check whether all items in the group were processed.
+            // Time Complexity: O(1)
+
+            if (itemOrder.size() != nodes.size()) {
+                return {};
+            }
+
+            // Append sorted items to the final answer.
+            // Time Complexity: O(nodes.size()) for this group.
+            // Total across all groups: O(N).
+
+            result.insert(
+                result.end(),
+                itemOrder.begin(),
+                itemOrder.end()
+            );
         }
-        
+
         return result;
     }
 };
-
