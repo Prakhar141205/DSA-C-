@@ -57,6 +57,64 @@ public:
 };
 
 
+class Solution {
+public:
+    vector<vector<int>> ans;
+
+    bool backtrack(
+        vector<vector<int>>& pairs,
+        vector<bool>& used,
+        int last
+    ) {
+
+        // Base case: All pairs have been used.
+        if (ans.size() == pairs.size()) {
+            return true;
+        }
+
+        // Try every unused pair.
+        for (int i = 0; i < pairs.size(); i++) {
+
+            // Skip already-used pairs.
+            if (used[i]) continue;
+
+            // Check connectivity with the previous pair.
+            // First pair can be selected from anywhere.
+            if (!ans.empty() && pairs[i][0] != last) {
+                continue;
+            }
+
+            // CHOICE: Select the current pair.
+            used[i] = true;
+            ans.push_back(pairs[i]);
+
+            // EXPLORE: Try arranging the remaining pairs.
+            if (backtrack(pairs, used, pairs[i][1])) {
+                return true;
+            }
+
+            // BACKTRACK: Undo the current choice.
+            ans.pop_back();
+            used[i] = false;
+        }
+
+        // No valid arrangement found.
+        return false;
+    }
+
+    vector<vector<int>> validArrangement(vector<vector<int>>& pairs) {
+
+        int n = pairs.size();
+
+        vector<bool> used(n, false);
+
+        // Start with an empty arrangement.
+        backtrack(pairs, used, -1);
+
+        return ans;
+    }
+};
+
 
 class Solution {
 public:
