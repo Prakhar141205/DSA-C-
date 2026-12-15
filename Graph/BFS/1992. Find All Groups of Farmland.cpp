@@ -175,7 +175,7 @@ public:
 
         vector<vector<int>> ans;
 
-        // Traverse the complete matrix
+        // Traverse the complete matrix from  left to right, top to bottom
         for(int i = 0; i < m; i++) {
 
             for(int j = 0; j < n; j++) {
