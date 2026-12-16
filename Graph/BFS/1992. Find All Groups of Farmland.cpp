@@ -1,3 +1,71 @@
+// optimized no need to check for all four directions, only right and down is enough
+
+class Solution {
+public:
+    vector<pair<int, int>> directions = {{1, 0},{0, 1}};
+    int m, n;
+    vector<int> bfs(vector<vector<int>>& land, int i, int j) {
+        vector<int> ans;
+        queue<pair<int, int>> que;
+        que.push({i, j});
+        land[i][j] = 0;
+
+        int anslx = i;
+        int ansly = j;
+        int ansrx = i;
+        int ansry = j;
+
+        while(!que.empty()) {
+            auto [x, y] = que.front();
+            que.pop();
+
+            ansrx = x;
+            ansry = y ;
+            for(auto [x_, y_] : directions) {
+                int nx = x + x_;
+                int ny = y + y_;
+
+                if(nx < 0 or ny < 0 or nx >= m or ny >= n or land[nx][ny] == 0) {
+                    continue;
+                }
+
+                if(land[nx][ny] == 1) {
+                    land[nx][ny] = 0;
+                    que.push({nx, ny});
+                }
+            }
+        }
+
+        ans.push_back(anslx);
+        ans.push_back(ansly);
+        ans.push_back(ansrx);
+        ans.push_back(ansry);
+
+        return ans;
+    }
+    vector<vector<int>> findFarmland(vector<vector<int>>& land) {
+        vector<vector<int>> ans;
+
+        m = land.size();
+        n = land[0].size();
+        
+        bool noAnyLand = true;
+
+        for(int i=0; i<m; i++) {
+
+            for(int j=0; j<n; j++) {
+
+                if(land[i][j] == 1) {
+                    noAnyLand = false;
+                    vector<int> temp = bfs(land, i, j);
+                    ans.push_back(temp);
+                }
+            }
+        }
+
+        return noAnyLand ? vector<vector<int>> ({}) : ans;
+    }
+};
 
 class Solution {
 public:
